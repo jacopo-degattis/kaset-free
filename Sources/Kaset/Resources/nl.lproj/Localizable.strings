@@ -632,3 +632,11 @@
 "No songs found for “%@”." = "Geen nummers gevonden voor ‘%@’.";
 "Couldn't play “%@”." = "Kon ‘%@’ niet afspelen.";
 "Couldn't rate “%@”." = "Kon ‘%@’ niet beoordelen.";
+
+"Sort" = "Sorteer";
+"Sort Tracks" = "Nummers sorteren";
+"Playlist Order" = "Afspeellijstvolgorde";
+"Newest First" = "Nieuwste eerst";
+"Oldest First" = "Oudste eerst";
+"Title A–Z" = "Titel A–Z";
+"Title Z–A" = "Titel Z–A";

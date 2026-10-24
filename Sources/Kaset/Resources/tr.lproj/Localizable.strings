@@ -632,3 +632,11 @@
 "No songs found for “%@”." = "“%@” için şarkı bulunamadı.";
 "Couldn't play “%@”." = "“%@” çalınamadı.";
 "Couldn't rate “%@”." = "“%@” derecelendirilemedi.";
+
+"Sort" = "Sırala";
+"Sort Tracks" = "Parçaları sırala";
+"Playlist Order" = "Çalma Listesi Sırası";
+"Newest First" = "En yeniler önce";
+"Oldest First" = "En eskiler önce";
+"Title A–Z" = "Başlık A–Z";
+"Title Z–A" = "Başlık Z–A";

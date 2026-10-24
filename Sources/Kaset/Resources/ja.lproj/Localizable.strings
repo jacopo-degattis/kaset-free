@@ -627,3 +627,11 @@
 "No songs found for “%@”." = "「%@」に一致する曲が見つかりませんでした。";
 "Couldn't play “%@”." = "「%@」を再生できませんでした。";
 "Couldn't rate “%@”." = "「%@」を評価できませんでした。";
+
+"Sort" = "並べ替え";
+"Sort Tracks" = "曲を並べ替え";
+"Playlist Order" = "プレイリスト順";
+"Newest First" = "新しい順";
+"Oldest First" = "古い順";
+"Title A–Z" = "タイトル A–Z";
+"Title Z–A" = "タイトル Z–A";

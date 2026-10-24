@@ -353,7 +353,8 @@ extension PlaylistDetailViewModel {
                 queueTracks: allTracks
             ),
             duration: detail.duration,
-            libraryTargetId: detail.libraryTargetId ?? self.playlist.libraryTargetId
+            libraryTargetId: detail.libraryTargetId ?? self.playlist.libraryTargetId,
+            sortBasis: detail.sortBasis
         )
     }
 
@@ -382,7 +383,8 @@ extension PlaylistDetailViewModel {
             playlist: playlist,
             tracks: detail.tracks,
             duration: detail.duration,
-            libraryTargetId: detail.libraryTargetId ?? self.playlist.libraryTargetId
+            libraryTargetId: detail.libraryTargetId ?? self.playlist.libraryTargetId,
+            sortBasis: detail.sortBasis
         )
     }
 
@@ -948,7 +950,8 @@ extension PlaylistDetailViewModel {
             playlist: updatedPlaylist,
             tracks: tracks,
             duration: detail.duration,
-            libraryTargetId: detail.libraryTargetId ?? self.playlist.libraryTargetId
+            libraryTargetId: detail.libraryTargetId ?? self.playlist.libraryTargetId,
+            sortBasis: detail.sortBasis
         )
     }
 

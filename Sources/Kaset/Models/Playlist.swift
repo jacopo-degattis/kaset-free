@@ -210,6 +210,8 @@ struct PlaylistDetail: Identifiable {
     let tracks: [Song]
     let duration: String?
     let libraryTargetId: String?
+    /// Ordering YouTube Music used for `tracks` in the browse response.
+    let sortBasis: PlaylistSortBasis
 
     /// Whether this is an album (vs a playlist).
     /// Albums have IDs starting with "OLAK" or "MPRE".
@@ -235,7 +237,8 @@ struct PlaylistDetail: Identifiable {
         playlist: Playlist,
         tracks: [Song],
         duration: String? = nil,
-        libraryTargetId: String? = nil
+        libraryTargetId: String? = nil,
+        sortBasis: PlaylistSortBasis = .manual
     ) {
         self.id = playlist.id
         self.title = playlist.title
@@ -247,6 +250,7 @@ struct PlaylistDetail: Identifiable {
         self.tracks = tracks
         self.duration = duration
         self.libraryTargetId = libraryTargetId ?? playlist.libraryTargetId
+        self.sortBasis = sortBasis
     }
 
     /// Track count to show in the UI, preferring the API-reported total over the loaded row count.

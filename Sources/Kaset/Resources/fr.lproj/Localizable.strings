@@ -632,3 +632,11 @@
 "No songs found for “%@”." = "Aucun morceau trouvé pour « %@ ».";
 "Couldn't play “%@”." = "Impossible de lire « %@ ».";
 "Couldn't rate “%@”." = "Impossible d'évaluer « %@ ».";
+
+"Sort Tracks" = "Trier les titres";
+"Playlist Order" = "Ordre de la playlist";
+"Newest First" = "Plus récents en premier";
+"Oldest First" = "Plus anciens en premier";
+"Title A–Z" = "Titre A–Z";
+"Title Z–A" = "Titre Z–A";
+"Sort" = "Trier";

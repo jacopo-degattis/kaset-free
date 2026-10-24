@@ -632,3 +632,11 @@
 "No songs found for “%@”." = "Tidak ada lagu yang ditemukan untuk “%@”.";
 "Couldn't play “%@”." = "Tidak dapat memutar “%@”.";
 "Couldn't rate “%@”." = "Tidak dapat memberi rating “%@”.";
+
+"Sort" = "Urutkan";
+"Sort Tracks" = "Urutkan lagu";
+"Playlist Order" = "Urutan daftar putar";
+"Newest First" = "Terbaru dahulu";
+"Oldest First" = "Terlama dahulu";
+"Title A–Z" = "Judul A–Z";
+"Title Z–A" = "Judul Z–A";

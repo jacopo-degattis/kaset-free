@@ -632,3 +632,11 @@
 "No songs found for “%@”." = "Inga låtar hittades för ”%@”.";
 "Couldn't play “%@”." = "Kunde inte spela ”%@”.";
 "Couldn't rate “%@”." = "Kunde inte betygsätta ”%@”.";
+
+"Sort" = "Sortera";
+"Sort Tracks" = "Sortera låtar";
+"Playlist Order" = "Spellistordning";
+"Newest First" = "Nyaste först";
+"Oldest First" = "Äldsta först";
+"Title A–Z" = "Titel A–Z";
+"Title Z–A" = "Titel Z–A";

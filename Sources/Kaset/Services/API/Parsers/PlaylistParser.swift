@@ -15,6 +15,7 @@ enum PlaylistParser {
         var author: Artist?
         var trackCount: Int?
         var duration: String?
+        var sortBasis: PlaylistSortBasis = .manual
     }
 
     typealias LibraryAlbumsSource = LibraryContentParser.LibraryAlbumsSource
@@ -88,7 +89,8 @@ enum PlaylistParser {
             playlist: playlist,
             tracks: tracks,
             duration: header.duration,
-            libraryTargetId: Self.extractAlbumLibraryTargetId(from: data, albumId: playlistId)
+            libraryTargetId: Self.extractAlbumLibraryTargetId(from: data, albumId: playlistId),
+            sortBasis: header.sortBasis
         )
     }
 
@@ -114,7 +116,8 @@ enum PlaylistParser {
             playlist: playlist,
             tracks: tracks,
             duration: header.duration,
-            libraryTargetId: Self.extractAlbumLibraryTargetId(from: data, albumId: playlistId)
+            libraryTargetId: Self.extractAlbumLibraryTargetId(from: data, albumId: playlistId),
+            sortBasis: header.sortBasis
         )
         let continuationToken = Self.extractPlaylistContinuationToken(from: data)
 
@@ -522,7 +525,50 @@ enum PlaylistParser {
             Self.applyResponsiveHeaderRenderer(from: responsiveHeaderRenderer, to: &header)
         }
 
+        if let sortBasis = Self.extractPlaylistSortBasis(from: data) {
+            header.sortBasis = sortBasis
+        }
+
         return header
+    }
+
+    /// Reads the selected playlist sort from the page's `sortFilterSubMenuRenderer`.
+    ///
+    /// The server orders the returned rows by this preference. Kaset only reads it:
+    /// the menu's own entries are `playlistEditEndpoint` actions that would mutate the
+    /// account's saved ordering, so local sorting never sends them.
+    static func extractPlaylistSortBasis(from data: [String: Any]) -> PlaylistSortBasis? {
+        guard let sortMenu = Self.firstRenderer(named: "sortFilterSubMenuRenderer", in: data),
+              let subMenuItems = sortMenu["subMenuItems"] as? [[String: Any]]
+        else {
+            return nil
+        }
+
+        for item in subMenuItems where (item["selected"] as? Bool) == true {
+            guard let title = item["title"] as? String else { continue }
+            return PlaylistSortBasis(menuTitle: title)
+        }
+        return nil
+    }
+
+    private static func firstRenderer(named name: String, in value: Any) -> [String: Any]? {
+        if let dictionary = value as? [String: Any] {
+            if let renderer = dictionary[name] as? [String: Any] {
+                return renderer
+            }
+            for nested in dictionary.values {
+                if let found = Self.firstRenderer(named: name, in: nested) {
+                    return found
+                }
+            }
+        } else if let array = value as? [Any] {
+            for nested in array {
+                if let found = Self.firstRenderer(named: name, in: nested) {
+                    return found
+                }
+            }
+        }
+        return nil
     }
 
     private static func applyDetailHeaderRenderer(from headerDict: [String: Any], to header: inout HeaderData) {

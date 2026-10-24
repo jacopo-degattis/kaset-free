@@ -13,10 +13,10 @@ extension PlaylistDetailView {
         )
     }
 
-    func headerButtons(_ detail: PlaylistDetail) -> some View {
+    func headerButtons(_ detail: PlaylistDetail, tracks: [Song]) -> some View {
         let fallbackAlbum = self.makeFallbackAlbum(from: detail)
         let playableTracks = self.playableTracks(
-            detail.tracks,
+            tracks,
             fallbackArtist: detail.author?.name,
             fallbackAlbum: fallbackAlbum
         )
@@ -53,9 +53,29 @@ extension PlaylistDetailView {
                 showsTitles: showsTitles
             )
 
+            self.sortButton(detail, showsTitles: showsTitles)
             self.sidebarButton(detail, showsTitles: showsTitles)
             self.libraryButton(detail, showsTitles: showsTitles)
             self.playlistManagementButtons(detail, showsTitles: showsTitles)
+        }
+    }
+
+    @ViewBuilder
+    private func sortButton(_ detail: PlaylistDetail, showsTitles: Bool) -> some View {
+        if !detail.isAlbum {
+            Menu {
+                Picker(String(localized: "Sort"), selection: self.$sortOrder) {
+                    ForEach(PlaylistSortOrder.available(for: detail.sortBasis)) { order in
+                        Text(order.title).tag(order)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                self.headerActionLabel(localized: "Sort", systemImage: "arrow.up.arrow.down", showsTitle: showsTitles)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .help(String(localized: "Sort Tracks"))
         }
     }
 

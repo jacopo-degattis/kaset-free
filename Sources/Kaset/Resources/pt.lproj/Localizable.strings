@@ -632,3 +632,11 @@
 "No songs found for “%@”." = "Nenhuma música encontrada para “%@”.";
 "Couldn't play “%@”." = "Não foi possível reproduzir “%@”.";
 "Couldn't rate “%@”." = "Não foi possível avaliar “%@”.";
+
+"Sort" = "Ordenar";
+"Sort Tracks" = "Ordenar faixas";
+"Playlist Order" = "Ordem da lista de reprodução";
+"Newest First" = "Mais recentes primeiro";
+"Oldest First" = "Mais antigas primeiro";
+"Title A–Z" = "Título A–Z";
+"Title Z–A" = "Título Z–A";

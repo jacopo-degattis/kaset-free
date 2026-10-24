@@ -642,6 +642,29 @@ struct PlaylistParserTests { // swiftlint:disable:this type_body_length
         #expect(detail.tracks.count == 5)
     }
 
+    @Test("Parse playlist sort basis from the page's sort menu")
+    func parsePlaylistSortBasisFromSortMenu() {
+        let data = self.makePlaylistDetailWithSortMenuData(selectedSortTitle: "Newest first")
+
+        let detail = PlaylistParser.parsePlaylistDetail(data, playlistId: "VL123")
+
+        #expect(detail.sortBasis == .newestFirst)
+    }
+
+    @Test("Parse playlist detail without a sort menu defaults to manual order")
+    func parsePlaylistSortBasisDefaultsToManual() {
+        let data = self.makePlaylistDetailData(
+            title: "My Playlist",
+            description: nil,
+            author: nil,
+            trackCount: 1
+        )
+
+        let detail = PlaylistParser.parsePlaylistDetail(data, playlistId: "VL123")
+
+        #expect(detail.sortBasis == .manual)
+    }
+
     @Test("Parse album detail uses second subtitle artist instead of generic Album label")
     func parseAlbumDetailUsesSecondSubtitleArtist() {
         var data = self.makePlaylistDetailData(
@@ -2167,6 +2190,44 @@ struct PlaylistParserTests { // swiftlint:disable:this type_body_length
                 ],
             ],
         ]
+    }
+
+    private func makePlaylistDetailWithSortMenuData(selectedSortTitle: String) -> [String: Any] {
+        var data = self.makePlaylistDetailData(
+            title: "My Playlist",
+            description: nil,
+            author: "Test User",
+            trackCount: 2
+        )
+
+        let sortMenu: [String: Any] = [
+            "sortFilterSubMenuRenderer": [
+                "subMenuItems": [
+                    ["title": "Manual ordering", "selected": selectedSortTitle == "Manual ordering"],
+                    ["title": "Newest first", "selected": selectedSortTitle == "Newest first"],
+                    ["title": "Oldest first", "selected": selectedSortTitle == "Oldest first"],
+                ],
+            ],
+        ]
+        data["contents"] = [
+            "twoColumnBrowseResultsRenderer": [
+                "secondaryContents": [
+                    "sectionListRenderer": [
+                        "contents": [[
+                            "musicPlaylistShelfRenderer": [
+                                "header": [
+                                    "musicSideAlignedItemRenderer": [
+                                        "startItems": [sortMenu],
+                                    ],
+                                ],
+                                "contents": [],
+                            ],
+                        ]],
+                    ],
+                ],
+            ],
+        ]
+        return data
     }
 
     private func makeUploadedSongsData() -> [String: Any] {

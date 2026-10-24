@@ -630,3 +630,11 @@
 "No songs found for “%@”." = "未找到与“%@”匹配的歌曲。";
 "Couldn't play “%@”." = "无法播放“%@”。";
 "Couldn't rate “%@”." = "无法评价“%@”。";
+
+"Sort" = "排序";
+"Sort Tracks" = "排序歌曲";
+"Playlist Order" = "播放列表顺序";
+"Newest First" = "最新优先";
+"Oldest First" = "最早优先";
+"Title A–Z" = "标题 A–Z";
+"Title Z–A" = "标题 Z–A";

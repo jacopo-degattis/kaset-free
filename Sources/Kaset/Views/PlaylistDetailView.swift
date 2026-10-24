@@ -28,6 +28,8 @@ struct PlaylistDetailView: View {
     @State private var isRefining: Bool = false
     /// Error message from refine operation.
     @State private var refineError: String?
+    /// Local ordering of the track list. Playlist order by default.
+    @State var sortOrder: PlaylistSortOrder = .playlistOrder
     /// Computed property to check if playlist is in library.
     var isInLibrary: Bool {
         if self.playlist.isAlbum {
@@ -100,6 +102,16 @@ struct PlaylistDetailView: View {
         }
         .refreshable {
             await self.viewModel.refresh()
+            await self.loadAllTracksIfSorting()
+        }
+        .onChange(of: self.sortOrder) { _, _ in
+            Task { await self.loadAllTracksIfSorting() }
+        }
+        .onChange(of: self.viewModel.playlistDetail?.sortBasis) { _, basis in
+            guard let basis,
+                  !self.sortOrder.isAvailable(for: basis)
+            else { return }
+            self.sortOrder = .playlistOrder
         }
         .onChange(of: self.likeStatusManager.lastLikeEventBatch) { _, batch in
             guard let batch, batch.accountID == self.likeStatusManager.activeAccountID else { return }
@@ -140,18 +152,19 @@ struct PlaylistDetailView: View {
             year: nil,
             trackCount: detail.trackCount ?? detail.tracks.count
         )
+        let tracks = self.sortedTracks(detail.tracks)
         return ScrollView {
             // One lazy stack as the scroll view's direct content: wrapping a LazyVStack
             // in a VStack made every layout pass size the whole track list.
             LazyVStack(alignment: .leading, spacing: 0) {
-                self.headerView(detail)
+                self.headerView(detail, tracks: tracks)
                     .padding(.bottom, 24)
 
                 Divider()
                     .padding(.bottom, 24)
 
                 self.trackRows(
-                    detail.tracks, isAlbum: detail.isAlbum, author: detail.author?.name,
+                    tracks, isAlbum: detail.isAlbum, author: detail.author?.name,
                     fallbackAlbum: fallbackAlbum
                 )
             }
@@ -168,7 +181,7 @@ struct PlaylistDetailView: View {
         .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 
-    private func headerView(_ detail: PlaylistDetail) -> some View {
+    private func headerView(_ detail: PlaylistDetail, tracks: [Song]) -> some View {
         HStack(alignment: .top, spacing: 20) {
             // Thumbnail
             CachedAsyncImage(url: detail.thumbnailURL?.highQualityThumbnailURL, targetSize: CGSize(width: 180, height: 180)) { image in
@@ -209,7 +222,7 @@ struct PlaylistDetailView: View {
 
                 Spacer(minLength: 24)
 
-                self.headerButtons(detail)
+                self.headerButtons(detail, tracks: tracks)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -403,6 +416,20 @@ struct PlaylistDetailView: View {
         return cleanName.isEmpty ? nil : cleanName
     }
 
+    // MARK: - Sorting
+
+    /// Track list in the user's selected order.
+    func sortedTracks(_ tracks: [Song]) -> [Song] {
+        self.sortOrder.sorted(tracks, basis: self.viewModel.playlistDetail?.sortBasis ?? .manual)
+    }
+
+    /// Sorting is only meaningful across the whole playlist, so pull the remaining pages
+    /// when a non-default order is selected instead of sorting just the loaded window.
+    private func loadAllTracksIfSorting() async {
+        guard self.sortOrder != .playlistOrder, self.viewModel.hasMore else { return }
+        await self.viewModel.loadAllRemaining()
+    }
+
     // MARK: - Actions
 
     @ViewBuilder
@@ -499,7 +526,7 @@ struct PlaylistDetailView: View {
             guard self.playerService.isCurrentQueueLoad(loadGeneration) else { return }
 
             let fullTracks = self.playableTracks(
-                self.viewModel.playlistDetail?.tracks ?? [],
+                self.sortedTracks(self.viewModel.playlistDetail?.tracks ?? []),
                 fallbackArtist: fallbackArtist, fallbackAlbum: fallbackAlbum
             )
             let remaining = PlaylistPlaybackActions.remainingTracks(

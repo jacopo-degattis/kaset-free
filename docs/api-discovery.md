@@ -1333,6 +1333,7 @@ are listed separately in the same row.
 | Library Profiles | Not implemented | The server-issued Profiles route works; no dedicated profile collection or Library filter |
 | Uploaded Songs | Implemented | Library tile, playlist-style track rows, and track pagination |
 | Playlist creation, track editing, and deletion | Implemented | Add/remove tracks, create playlists, and delete playlists with ownership checks |
+| Playlist track sorting | Implemented | Local ordering by playlist order, added date, title, artist, and album. The server's sort menu is read but its account-mutating order actions are never sent |
 | Podcasts | Partial | Discovery, show pages, episode progress, and played-state display exist; dedicated Library/Channels requests and explicit Resume and Start Over controls are not implemented |
 | Captions | Implemented | Playback captions exist; a native transcript panel is separate |
 | Music video type parsing | Implemented | Includes `MUSIC_VIDEO_TYPE_OFFICIAL_SOURCE_MUSIC` |
@@ -2159,6 +2160,7 @@ The `--brand` flag sets `context.user.onBehalfOfUser` in the request body. See [
 
 | Date | Changes |
 |------|---------|
+| 2026-10-24 | Verified the dedicated playlist page's `sortFilterSubMenuRenderer` (Default / Manual / Newest / Oldest / Title / Artist / Album) and that its entries are account-mutating `playlistEditEndpoint` order actions. Kaset reads the selected ordering and sorts playlist rows locally instead of sending those actions |
 | 2026-09-05 | Tightened discovery redaction, JSON scalar validation, and token-file diagnostics and overwrite protection. Rechecked Android with a consistent OS/SDK profile and verified guest hops; corrected Account menu implementation status |
 | 2026-09-04 | Verified signed-in Library filters, sort reloads, pagination, podcast Channels, Profiles, upload empty states, and taste-builder data. Added safe selection-read extraction and blocked taste acceptance in Explorer; recorded Recap and authenticated transcript limits |
 | 2026-09-04 | Located the mobile Speed dial Home model in an existing client; verified guest `IOS_MUSIC` Home requests, added a read-only mobile profile and model/item counts to Explorer, and recorded the missing signed-in validation |
