@@ -273,7 +273,7 @@ struct SimpleLyricsView: View {
             self.updateLyricsPolling(for: newLyrics)
         }
         .onDisappear {
-            SingletonPlayerWebView.shared.stopLyricsPoll()
+            self.playerService.clearLyricsLineRanges()
         }
         .onAppear {
             self.updateLyricsPolling(for: self.syncedLyricsService.currentLyrics)
@@ -385,11 +385,9 @@ struct SimpleLyricsView: View {
         if case let .synced(synced) = result {
             self.playerService.currentLyricsLineIndex = nil
             self.playerService.currentLyricsDisplayTimeMs = nil
-            SingletonPlayerWebView.shared.startLyricsPoll(lineRanges: synced.bridgeLineRanges)
+            self.playerService.updateLyricsLineRanges(synced.bridgeLineRanges)
         } else {
-            SingletonPlayerWebView.shared.stopLyricsPoll()
-            self.playerService.currentLyricsLineIndex = nil
-            self.playerService.currentLyricsDisplayTimeMs = nil
+            self.playerService.clearLyricsLineRanges()
         }
     }
 

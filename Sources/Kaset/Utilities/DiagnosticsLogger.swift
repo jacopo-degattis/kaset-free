@@ -56,4 +56,7 @@ enum DiagnosticsLogger {
 
     /// Logger for the equalizer subsystem (process tap, HAL I/O, DSP).
     static let equalizer = Logger(subsystem: "com.sertacozercan.Kaset", category: "Equalizer")
+
+    /// Logger for the yt-dlp native playback backend.
+    static let ytDlp = Logger(subsystem: "com.sertacozercan.Kaset", category: "YTDLP")
 }

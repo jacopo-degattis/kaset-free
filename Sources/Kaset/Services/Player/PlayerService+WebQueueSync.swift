@@ -37,7 +37,7 @@ extension PlayerService {
         }
 
         // Sync the web view's current video ID so Kaset knows the player is already on this track
-        SingletonPlayerWebView.shared.currentVideoId = observedVideoId
+        self.musicPlaybackTransport.currentVideoId = observedVideoId
         if observedVideoId == previousVideoId, !self.queue.isEmpty {
             let queueEntryID = self.currentQueueEntryID
             Task { [queueEntryID] in
@@ -144,7 +144,7 @@ extension PlayerService {
     func syncWebQueue() {
         // Never manipulate the player-bar menu while its document is being replaced.
         guard self.state == .playing || self.state == .paused else { return }
-        guard !SingletonPlayerWebView.shared.isDocumentNavigationInProgress else { return }
+        guard !self.musicPlaybackTransport.isDocumentNavigationInProgress else { return }
         guard self.activePlaybackOwnsCurrentQueueEntry else {
             self.clearWebQueueInjectionState()
             return
@@ -179,7 +179,7 @@ extension PlayerService {
         self.pendingWebQueueInjectionVideoId = nextSong.videoId
         self.webQueueInjectionGeneration &+= 1
         let injectionGeneration = self.webQueueInjectionGeneration
-        if SingletonPlayerWebView.shared.injectNextSong(
+        if self.musicPlaybackTransport.injectNextSong(
             videoId: nextSong.videoId,
             afterVideoId: sourceVideoId,
             attemptGeneration: injectionGeneration
@@ -204,7 +204,7 @@ extension PlayerService {
             }
             self.webQueueInjectionGeneration &+= 1
             self.pendingWebQueueInjectionVideoId = nil
-            SingletonPlayerWebView.shared.cancelQueueInjection()
+            self.musicPlaybackTransport.cancelQueueInjection()
             self.logger.warning("Web queue injection timed out for \(videoId)")
         }
     }
@@ -487,7 +487,7 @@ extension PlayerService {
             )
             self.activePlaybackQueueEntryID = self.currentQueueEntryID
         }
-        SingletonPlayerWebView.shared.currentVideoId = videoId
+        self.musicPlaybackTransport.currentVideoId = videoId
         self.saveQueueForPersistence(syncWebQueue: false)
     }
 
@@ -776,7 +776,7 @@ extension PlayerService {
             self.shouldResumeAfterInterruption = true
             self.isAwaitingPlaybackConfirmation = true
             self.isExplicitPauseIntentActive = false
-            SingletonPlayerWebView.shared.restartInPlaceFromBeginning()
+            self.musicPlaybackTransport.restartInPlaceFromBeginning()
             if self.state == .ended || self.state == .loading {
                 self.state = .playing
             }
@@ -822,8 +822,8 @@ extension PlayerService {
                 self.isAwaitingPlaybackConfirmation = false
                 self.isExplicitPauseIntentActive = true
                 self.state = .paused
-                SingletonPlayerWebView.shared.setAutoplayBlocked(true)
-                SingletonPlayerWebView.shared.seekAndPause(to: 0)
+                self.musicPlaybackTransport.setAutoplayBlocked(true)
+                self.musicPlaybackTransport.seekAndPause(to: 0)
             } else {
                 await self.play(videoId: pendingVideoId, intent: intent)
             }

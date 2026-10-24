@@ -560,6 +560,7 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
     }
 
     private var canShowCurrentTrackVideo: Bool {
+        guard !self.playerService.usesNativePlayback else { return false }
         guard let track = self.playerService.currentTrack else { return false }
         if UITestConfig.isUITestMode,
            UITestConfig.environmentValue(for: UITestConfig.mockHasVideoKey) == "true"

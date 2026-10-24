@@ -24,7 +24,7 @@ extension PlayerService {
            self.canAdvanceNativeQueueAfterTrackEnd
         {
             guard self.claimTerminalMusicPlaybackOccurrence(self.currentMusicPlaybackOccurrence) else { return }
-            SingletonPlayerWebView.shared.seekAndPause(to: self.duration)
+            self.musicPlaybackTransport.seekAndPause(to: self.duration)
             self.clearWebQueueInjectionState()
             self.clearPendingNativeQueueAdvance()
             let previousNavigationContext = self.playbackNavigationContext
@@ -57,7 +57,7 @@ extension PlayerService {
         }
 
         if self.shouldSynchronizeWebViewForTerminalManualSeekToEnd {
-            SingletonPlayerWebView.shared.seekAndPause(to: self.duration)
+            self.musicPlaybackTransport.seekAndPause(to: self.duration)
         }
 
         await self.handleTrackEnded(

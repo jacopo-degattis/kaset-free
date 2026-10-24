@@ -4,13 +4,25 @@ This document details Kaset's YouTube Music WebView-based playback system, its a
 
 ## Overview
 
-YouTube Music uses DRM (Widevine) to protect Premium content. Native playback via AVPlayer is not possible because:
+YouTube Music Premium reached through its web player uses DRM (Widevine).
+Kaset keeps that path as a fallback (ADR-0001), but the default playback backend
+is now native: `yt-dlp` resolves public audio streams and `AVPlayer` plays them
+through `NativeMusicPlaybackEngine` (ADR-0042). This works without a Premium
+account, ads, or a signed-in Google session.
 
-1. **Bot Detection**: YouTube's APIs detect non-browser clients and block them
-2. **DRM**: Premium content requires Widevine CDM, only available in WebKit
-3. **User Interaction**: YouTube requires a user gesture to start playback
+The old WebView path is still used when `yt-dlp` is not installed and remains
+the implementation for regular YouTube video playback.
 
-Our solution: A **singleton WebView** that keeps the YouTube Music app shell alive and plays audio through WebKit's native DRM support. When possible, Kaset uses YouTube Music's in-page router and native **Up Next** queue so track changes avoid full page reloads.
+### Native backend prerequisites
+
+- Install `yt-dlp` (`brew install yt-dlp`). `Kaset.entitlements` grants the
+  sandbox read-only access to the Homebrew prefix so the resolver can run.
+  `KASET_YTDLP_PATH` overrides the executable location for development.
+- Set `KASET_NATIVE_PLAYBACK=0` to force the DRM WebView fallback.
+- `YTDLPClient` resolves audio-only `m4a`/MP4 streams and never reads Kaset's
+  YouTube cookies.
+- `NativeMusicPlaybackEngine` owns an `AVPlayer` and reports the same transport
+  state the WebView observer used to report.
 
 ## Architecture
 

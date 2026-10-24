@@ -75,6 +75,46 @@ extension PlayerService {
         )
     }
 
+    /// Supplies synced-lyric line boundaries to whichever backend is active.
+    ///
+    /// The WebView receives them through its JavaScript poll. The native backend
+    /// derives the current line directly from the playback clock below.
+    func updateLyricsLineRanges(_ lineRanges: [[String: Int]]) {
+        self.nativeLyricsLineRanges = lineRanges
+        self.currentLyricsLineIndex = nil
+        self.currentLyricsDisplayTimeMs = nil
+        self.musicPlaybackTransport.startLyricsPoll(lineRanges: lineRanges)
+    }
+
+    func clearLyricsLineRanges() {
+        self.nativeLyricsLineRanges = []
+        self.currentLyricsLineIndex = nil
+        self.currentLyricsDisplayTimeMs = nil
+        self.musicPlaybackTransport.stopLyricsPoll()
+    }
+
+    private func driveNativeLyricsLine(progress: TimeInterval) {
+        guard self.usesNativePlayback, !self.nativeLyricsLineRanges.isEmpty else { return }
+        let timeMs = Int(progress * 1000)
+        let index = self.nativeLyricsLineRanges.firstIndex { range in
+            let startMs = range["startMs"] ?? 0
+            let endMs = range["endMs"] ?? Int.max
+            return timeMs >= startMs && timeMs < endMs
+        }
+
+        guard let index else {
+            if self.currentLyricsLineIndex != nil {
+                self.currentLyricsLineIndex = nil
+                self.currentLyricsDisplayTimeMs = nil
+            }
+            return
+        }
+
+        guard self.currentLyricsLineIndex != index else { return }
+        self.currentLyricsLineIndex = index
+        self.currentLyricsDisplayTimeMs = timeMs
+    }
+
     /// Updates playback state from an identity-bearing WebView observation.
     /// State from an earlier/out-of-order video must not overwrite the current
     /// queue target's progress, duration, or near-end flag.
@@ -126,7 +166,7 @@ extension PlayerService {
             self.state = .paused
             if isPlaying, !self.hasIssuedAutoplayPauseDuringDeferredRestore {
                 self.hasIssuedAutoplayPauseDuringDeferredRestore = true
-                SingletonPlayerWebView.shared.pause()
+                self.musicPlaybackTransport.pause()
             }
             if let targetProgress = self.pendingRestoredSeek {
                 _ = self.scheduleTerminalRestoredSeekIfNeeded(
@@ -407,7 +447,7 @@ extension PlayerService {
                 usesCookieFreeDataStore ? Self.playbackSessionScopeGuest : Self.playbackSessionScopeAuthenticated
             )
         }
-        SingletonPlayerWebView.shared.rebuildForAuthDataStoreChange(usesCookieFreeDataStore: usesCookieFreeDataStore)
+        self.musicPlaybackTransport.rebuildForAuthDataStoreChange(usesCookieFreeDataStore: usesCookieFreeDataStore)
         self.reloadCurrentTrackForIdentitySwitch()
     }
 
@@ -513,7 +553,7 @@ extension PlayerService {
         // Force a full navigation even though the videoId is unchanged: the
         // identity lives in the served document, so an in-place restart would
         // keep recording to the previous account.
-        SingletonPlayerWebView.shared.loadVideo(
+        self.musicPlaybackTransport.loadVideo(
             videoId: currentTrack.videoId,
             strategy: .forceFullPageWhenSameVideoId
         )
@@ -533,10 +573,14 @@ private extension PlayerService {
         if self.duration != duration {
             self.duration = duration
         }
+        if self.usesNativePlayback {
+            self.currentTimeMs = Int(progress * 1000)
+            self.driveNativeLyricsLine(progress: progress)
+        }
 
         if isPlaying {
             guard !self.isExplicitPauseIntentActive else {
-                SingletonPlayerWebView.shared.pause()
+                self.musicPlaybackTransport.pause()
                 return
             }
             self.isAwaitingPlaybackConfirmation = false
@@ -668,7 +712,7 @@ private extension PlayerService {
         )
 
         if !isAtRestoredPosition, resolvedDuration > 0 {
-            SingletonPlayerWebView.shared.seek(to: clampedTargetProgress)
+            self.musicPlaybackTransport.seek(to: clampedTargetProgress)
         }
 
         if self.shouldAutoResumeAfterRestoredLoad {
@@ -699,7 +743,7 @@ private extension PlayerService {
 
         guard isAtRestoredPosition || targetProgress == 0 else {
             if isPlaying {
-                SingletonPlayerWebView.shared.pause()
+                self.musicPlaybackTransport.pause()
             }
             return
         }
@@ -710,7 +754,7 @@ private extension PlayerService {
         self.clearRestoredPlaybackSessionState()
 
         if shouldIssuePlay {
-            SingletonPlayerWebView.shared.play()
+            self.musicPlaybackTransport.play()
         } else {
             self.state = .playing
         }
@@ -725,7 +769,7 @@ private extension PlayerService {
         self.state = .paused
 
         if isPlaying {
-            SingletonPlayerWebView.shared.pause()
+            self.musicPlaybackTransport.pause()
         }
 
         guard !isPlaying, isAtRestoredPosition || targetProgress == 0 else { return }
@@ -746,7 +790,7 @@ private extension PlayerService {
                 self.state = .playing
             } else if resolvedDuration > 0 {
                 self.clearRestoredPlaybackSessionState()
-                SingletonPlayerWebView.shared.play()
+                self.musicPlaybackTransport.play()
             }
             return
         }

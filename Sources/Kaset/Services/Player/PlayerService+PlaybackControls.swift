@@ -97,7 +97,7 @@ extension PlayerService {
         self.clearWebQueueInjectionState()
         self.clearPendingNativeQueueAdvance()
         self.logger.debug("play() called with videoId: \(videoId)")
-        let acceptsPlaybackRequest = SingletonPlayerWebView.shared.acceptsPlaybackRequest(
+        let acceptsPlaybackRequest = self.musicPlaybackTransport.acceptsPlaybackRequest(
             videoId: videoId,
             strategy: .standard
         )
@@ -145,8 +145,9 @@ extension PlayerService {
         self.pendingPlayVideoId = videoId
 
         self.showMiniPlayer = false
-        if SingletonPlayerWebView.shared.webView != nil {
-            SingletonPlayerWebView.shared.loadVideo(videoId: videoId)
+        self.musicPlaybackTransport.setAutoplayBlocked(false)
+        if self.musicPlaybackTransport.isReady {
+            self.musicPlaybackTransport.loadVideo(videoId: videoId)
         }
 
         await self.fetchSongMetadata(
@@ -210,7 +211,7 @@ extension PlayerService {
         self.clearWebQueueInjectionState()
         self.clearPendingNativeQueueAdvance()
         self.logger.info("Playing song: \(song.title)")
-        let acceptsPlaybackRequest = SingletonPlayerWebView.shared.acceptsPlaybackRequest(
+        let acceptsPlaybackRequest = self.musicPlaybackTransport.acceptsPlaybackRequest(
             videoId: song.videoId,
             strategy: webLoadStrategy
         )
@@ -237,7 +238,7 @@ extension PlayerService {
                     songDuration: song.duration,
                     startsPaused: startsPaused
                 )
-                SingletonPlayerWebView.shared.seekAndPause(to: targetProgress)
+                self.musicPlaybackTransport.seekAndPause(to: targetProgress)
                 self.saveQueueForPersistence()
                 if fetchesMetadata, song.feedbackTokens == nil {
                     await self.fetchSongMetadata(
@@ -253,7 +254,7 @@ extension PlayerService {
                 self.isAwaitingPlaybackConfirmation = false
                 self.isExplicitPauseIntentActive = true
                 self.state = .paused
-                SingletonPlayerWebView.shared.pause()
+                self.musicPlaybackTransport.pause()
             } else {
                 self.logger.debug("Song \(song.videoId) already loaded; resuming existing playback")
                 await self.resume(intent: intent)
@@ -304,6 +305,7 @@ extension PlayerService {
         self.isKasetInitiatedPlayback = true
         self.applyInitialTrackStatus(from: song)
         self.pendingPlayVideoId = song.videoId
+        self.musicPlaybackTransport.setAutoplayBlocked(startsPaused)
         self.routePlaybackToWeb(
             song: song,
             strategy: effectiveLoadStrategy,
@@ -336,25 +338,25 @@ extension PlayerService {
         let restoresLoadedSameVideo = restoredTargetProgress != nil
             && !acceptsPlaybackRequest
             && !self.isShowingAd
-            && SingletonPlayerWebView.shared.webView != nil
+            && self.musicPlaybackTransport.isReady
         if let restoredTargetProgress, restoresLoadedSameVideo {
             if let nativeGeneration = self.currentMusicPlaybackOccurrence?.nativeGeneration {
-                SingletonPlayerWebView.shared.setNativePlaybackGeneration(nativeGeneration)
+                self.musicPlaybackTransport.setNativePlaybackGeneration(nativeGeneration)
             }
-            SingletonPlayerWebView.shared.seekAndPause(to: restoredTargetProgress)
-        } else if SingletonPlayerWebView.shared.webView != nil {
+            self.musicPlaybackTransport.seekAndPause(to: restoredTargetProgress)
+        } else if self.musicPlaybackTransport.isReady {
             self.onMusicPlaybackNavigationRequested?(
                 song.videoId,
                 self.shouldAutoplayPlaybackDocument
             )
-            SingletonPlayerWebView.shared.loadVideo(
+            self.musicPlaybackTransport.loadVideo(
                 videoId: song.videoId,
                 strategy: strategy
             )
         }
 
         if startsPaused, restoredTargetProgress == nil {
-            SingletonPlayerWebView.shared.pause()
+            self.musicPlaybackTransport.pause()
         }
     }
 
@@ -513,7 +515,7 @@ extension PlayerService {
             self.shouldForcePendingRestoredLoad = true
             self.state = .paused
             if self.pendingPlayVideoId != nil {
-                SingletonPlayerWebView.shared.pause()
+                self.musicPlaybackTransport.pause()
             } else {
                 await self.evaluatePlayerCommand("pause")
             }
@@ -525,7 +527,7 @@ extension PlayerService {
             self.state = .paused
         }
         if self.pendingPlayVideoId != nil {
-            SingletonPlayerWebView.shared.pause()
+            self.musicPlaybackTransport.pause()
         } else {
             await self.evaluatePlayerCommand("pause")
         }
@@ -559,7 +561,7 @@ extension PlayerService {
             self.resetAdPlaybackState()
         }
 
-        SingletonPlayerWebView.shared.setAutoplayBlocked(false)
+        self.musicPlaybackTransport.setAutoplayBlocked(false)
 
         if self.isPendingRestoredLoadDeferred {
             if let pendingPlayVideoId = self.pendingPlayVideoId,
@@ -570,8 +572,9 @@ extension PlayerService {
                 self.showMiniPlayer = false
                 self.state = .loading
                 self.isKasetInitiatedPlayback = true
-                if SingletonPlayerWebView.shared.webView != nil {
-                    SingletonPlayerWebView.shared.loadVideo(videoId: pendingPlayVideoId, strategy: strategy)
+                if self.musicPlaybackTransport.isReady {
+                    self.musicPlaybackTransport.loadVideo(videoId: pendingPlayVideoId, strategy: strategy)
+                    self.applyNativeRestoredSeekIfNeeded()
                     self.shouldForcePendingRestoredLoad = false
                 }
                 return
@@ -582,9 +585,9 @@ extension PlayerService {
                 self.showMiniPlayer = false
                 self.state = .loading
                 self.isKasetInitiatedPlayback = true
-                if SingletonPlayerWebView.shared.webView != nil {
-                    SingletonPlayerWebView.shared.seek(to: targetProgress)
-                    SingletonPlayerWebView.shared.play()
+                if self.musicPlaybackTransport.isReady {
+                    self.musicPlaybackTransport.seek(to: targetProgress)
+                    self.musicPlaybackTransport.play()
                 } else {
                     await self.evaluatePlayerCommand("seekTo(\(targetProgress), true)")
                     await self.evaluatePlayerCommand("play")
@@ -597,8 +600,8 @@ extension PlayerService {
             self.state = .loading
             self.isKasetInitiatedPlayback = true
 
-            if SingletonPlayerWebView.shared.webView != nil {
-                SingletonPlayerWebView.shared.play()
+            if self.musicPlaybackTransport.isReady {
+                self.musicPlaybackTransport.play()
             } else {
                 await self.evaluatePlayerCommand("play")
             }
@@ -618,7 +621,7 @@ extension PlayerService {
             self.shouldAutoResumeAfterRestoredLoad = true
             self.state = .loading
             if !shouldLoadPendingVideo {
-                SingletonPlayerWebView.shared.resumeReadyAdvertisementIfPresent()
+                self.musicPlaybackTransport.resumeReadyAdvertisementIfPresent()
                 return
             }
         } else {
@@ -628,16 +631,17 @@ extension PlayerService {
         if shouldLoadPendingVideo {
             self.showMiniPlayer = false
             self.state = .loading
-            if SingletonPlayerWebView.shared.webView != nil {
+            if self.musicPlaybackTransport.isReady {
                 let strategy: SingletonPlayerWebView.VideoLoadStrategy = self.shouldForcePendingRestoredLoad ? .forceFullPageWhenSameVideoId : .standard
-                SingletonPlayerWebView.shared.loadVideo(videoId: pendingPlayVideoId, strategy: strategy)
+                self.musicPlaybackTransport.loadVideo(videoId: pendingPlayVideoId, strategy: strategy)
+                self.applyNativeRestoredSeekIfNeeded()
                 self.shouldForcePendingRestoredLoad = false
             }
             return
         }
 
         if self.pendingPlayVideoId != nil {
-            SingletonPlayerWebView.shared.play()
+            self.musicPlaybackTransport.play()
         } else {
             await self.evaluatePlayerCommand("play")
         }
@@ -672,7 +676,7 @@ extension PlayerService {
         guard !Task.isCancelled, self.acceptsMusicPlaybackIntent(intent) else { return false }
         self.logger.debug("Skipping to next track")
         self.clearRestoredPlaybackSessionState()
-        SingletonPlayerWebView.shared.setAutoplayBlocked(startsPaused)
+        self.musicPlaybackTransport.setAutoplayBlocked(startsPaused)
 
         if self.shouldUseNativeQueueForTrackNavigation,
            !self.queueEntries.isEmpty
@@ -856,7 +860,7 @@ extension PlayerService {
         }
         self.logger.debug("Going to previous track")
         self.clearRestoredPlaybackSessionState()
-        SingletonPlayerWebView.shared.setAutoplayBlocked(false)
+        self.musicPlaybackTransport.setAutoplayBlocked(false)
 
         if self.shouldUseNativeQueueForTrackNavigation,
            !self.queueEntries.isEmpty
@@ -931,10 +935,10 @@ extension PlayerService {
         }
         self.protectQueueNavigationTarget(song.videoId)
         let strategy = strategyOverride ?? SingletonPlayerWebView.queueNavigationStrategy(
-            currentVideoId: SingletonPlayerWebView.shared.currentVideoId,
+            currentVideoId: self.musicPlaybackTransport.currentVideoId,
             targetVideoId: song.videoId,
             startsPaused: startsPaused,
-            allowsInPlaceRestart: SingletonPlayerWebView.shared.canRestartInPlace
+            allowsInPlaceRestart: self.musicPlaybackTransport.canRestartInPlace
         )
         await self.play(
             song: song,
@@ -1045,7 +1049,7 @@ extension PlayerService {
 
         self.clearRestoredPlaybackSessionState()
         if self.pendingPlayVideoId != nil {
-            SingletonPlayerWebView.shared.seek(to: clampedTime)
+            self.musicPlaybackTransport.seek(to: clampedTime)
             self.progress = clampedTime
         } else {
             await self.evaluatePlayerCommand("seekTo(\(clampedTime), true)")
@@ -1175,7 +1179,7 @@ extension PlayerService {
 
     /// Show the AirPlay picker for selecting audio output devices.
     func showAirPlayPicker(at screenPoint: CGPoint? = nil) {
-        SingletonPlayerWebView.shared.showAirPlayPicker(at: screenPoint)
+        self.musicPlaybackTransport.showAirPlayPicker(at: screenPoint)
     }
 
     /// Updates the AirPlay connection status from the WebView.
@@ -1183,25 +1187,31 @@ extension PlayerService {
         self.isAirPlayConnected = isConnected
     }
 
-    /// Legacy method for evaluating player commands - now delegates to SingletonPlayerWebView.
+    /// Legacy method for evaluating player commands - now delegates to the active transport.
     private func evaluatePlayerCommand(_ command: String) async {
         switch command {
         case "pause", "pauseVideo()":
-            SingletonPlayerWebView.shared.pause()
+            self.musicPlaybackTransport.pause()
         case "play", "playVideo()":
-            SingletonPlayerWebView.shared.play()
+            self.musicPlaybackTransport.play()
         default:
             if command.hasPrefix("seekTo(") {
                 let timeStr = command.dropFirst(7).prefix(while: { $0 != "," && $0 != ")" })
                 if let time = Double(timeStr) {
-                    SingletonPlayerWebView.shared.seek(to: time)
+                    self.musicPlaybackTransport.seek(to: time)
                 }
             } else if command.hasPrefix("setVolume(") {
                 let volStr = command.dropFirst(10).dropLast()
                 if let vol = Int(volStr) {
-                    SingletonPlayerWebView.shared.setVolume(Double(vol) / 100.0)
+                    self.musicPlaybackTransport.setVolume(Double(vol) / 100.0)
                 }
             }
         }
+    }
+
+    /// Applies a pending restored position before a native load starts playing.
+    private func applyNativeRestoredSeekIfNeeded() {
+        guard self.usesNativePlayback, let targetProgress = self.pendingRestoredSeek else { return }
+        self.musicPlaybackTransport.seek(to: targetProgress)
     }
 }

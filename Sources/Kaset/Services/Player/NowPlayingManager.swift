@@ -353,7 +353,7 @@ final class NowPlayingManager {
     /// Syncs the media control style setting to the singleton WebView and its bootstrap state.
     private func syncMediaControlSetting() {
         let useNextPrev = self.settings.mediaControlStyle == .nextPreviousTrack
-        SingletonPlayerWebView.shared.setMediaControlStyle(useNextPrev: useNextPrev)
+        self.playerService?.musicPlaybackTransport.setMediaControlStyle(useNextPrev: useNextPrev)
         self.syncSkipCommandAvailability(useNextPrev: useNextPrev)
     }
 
@@ -366,7 +366,7 @@ final class NowPlayingManager {
 
     /// Syncs the preferred playback audio quality setting to the singleton WebView and its bootstrap state.
     private func syncPlaybackAudioQualitySetting() {
-        SingletonPlayerWebView.shared.setPlaybackAudioQuality(self.settings.playbackAudioQuality)
+        self.playerService?.musicPlaybackTransport.setPlaybackAudioQuality(self.settings.playbackAudioQuality)
     }
 
     // MARK: - Remote Commands

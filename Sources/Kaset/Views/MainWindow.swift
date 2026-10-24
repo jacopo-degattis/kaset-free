@@ -266,6 +266,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             // Let the video or mini-player window own the WebView while visible.
             if !self.authService.isCookieRestoreUnavailable,
                !self.playerService.shouldHostPlaybackInMiniPlayer,
+               !self.playerService.usesNativePlayback,
                Self.shouldMountPersistentPlayer(
                    isLoggedIn: self.authService.state.isLoggedIn,
                    pendingVideoId: self.playerService.pendingPlayVideoId,

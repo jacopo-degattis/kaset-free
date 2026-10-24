@@ -47,7 +47,7 @@ extension PlayerService {
         self.clearQueueNavigationRecovery()
         self.clearWebQueueInjectionState()
         self.clearPendingNativeQueueAdvance()
-        SingletonPlayerWebView.shared.tearDown()
+        self.musicPlaybackTransport.tearDown()
         self.state = .idle
         self.shouldResumeAfterInterruption = false
         self.isAwaitingPlaybackConfirmation = false
@@ -126,7 +126,7 @@ extension PlayerService {
         self.currentLyricsDisplayTimeMs = nil
         self.duration = 0
         self.resetAdPlaybackState()
-        await SingletonPlayerWebView.shared.cancelPendingPlayback()
+        await self.musicPlaybackTransport.cancelPendingPlayback()
         guard self.acceptsMusicPlaybackIntent(intent) else {
             self.isStoppingPlayback = false
             return

@@ -12,7 +12,8 @@ enum NativeQueueMaintenanceContext {
 
 // MARK: - PlayerService
 
-/// Controls music playback via a hidden WKWebView.
+/// Controls music playback through the active `MusicPlaybackTransport`:
+/// native yt-dlp + `AVPlayer` when available, or the DRM WebView fallback.
 @MainActor
 @Observable
 // swiftlint:disable:next type_body_length
@@ -490,6 +491,18 @@ final class PlayerService: NSObject, PlayerServiceProtocol {
     var authService: AuthService?
     var songLikeStatusManager = SongLikeStatusManager.shared
 
+    /// Active music playback backend. Defaults to the DRM WebView so tests and
+    /// existing behavior stay intact; `installNativePlaybackIfAvailable()` swaps
+    /// in the yt-dlp/AVPlayer engine when the executable is installed.
+    @ObservationIgnored private(set) var musicPlaybackTransport: any MusicPlaybackTransport = SingletonPlayerWebView.shared
+    @ObservationIgnored private(set) var nativePlaybackEngine: NativeMusicPlaybackEngine?
+    @ObservationIgnored var nativeLyricsLineRanges: [[String: Int]] = []
+
+    /// Whether playback is currently served by the native yt-dlp backend.
+    var usesNativePlayback: Bool {
+        self.nativePlaybackEngine != nil
+    }
+
     /// Drives sub-track (mix) segmentation for the current item. Held only to notify it of
     /// track/duration changes; readers observe it directly via the environment.
     private(set) var nowPlayingTracklistProvider: NowPlayingTracklistProvider?
@@ -691,6 +704,39 @@ final class PlayerService: NSObject, PlayerServiceProtocol {
         self.startQueueEnrichmentService()
     }
 
+    /// Swaps the DRM WebView transport for the yt-dlp/AVPlayer backend.
+    ///
+    /// Deliberately explicit instead of running from `init`: unit tests construct
+    /// `PlayerService` directly and must keep the deterministic WebView transport.
+    func enableNativePlaybackIfAvailable() {
+        guard !UITestConfig.isRunningUnitTests, !UITestConfig.isUITestMode else { return }
+        guard ProcessInfo.processInfo.environment["KASET_NATIVE_PLAYBACK"] != "0" else {
+            self.logger.info("Native playback disabled by KASET_NATIVE_PLAYBACK=0")
+            return
+        }
+        guard YTDLPClient.shared.isAvailable else {
+            self.logger.info("yt-dlp not found; keeping WebView playback")
+            return
+        }
+
+        let engine = NativeMusicPlaybackEngine()
+        engine.playerService = self
+        engine.setVolume(self.volume)
+
+        self.nativePlaybackEngine = engine
+        self.musicPlaybackTransport = engine
+        self.currentWebPlaybackVideoId = { [weak engine] in
+            engine?.currentVideoId
+        }
+        self.currentMusicPlaybackSnapshot = { [weak engine] in
+            await engine?.currentPlaybackSnapshot()
+        }
+        self.applyMusicPlaybackVolume = { [weak engine] volume in
+            engine?.setVolume(volume)
+        }
+        self.logger.info("Using yt-dlp native playback backend")
+    }
+
     // MARK: - Controlled Mutators
 
     /// Stores the pre-mute volume through a narrow API instead of exposing a writable property.
@@ -783,7 +829,7 @@ final class PlayerService: NSObject, PlayerServiceProtocol {
 
     func clearWebQueueInjectionState() {
         self.webQueueInjectionGeneration &+= 1
-        SingletonPlayerWebView.shared.cancelQueueInjection()
+        self.musicPlaybackTransport.cancelQueueInjection()
         self.injectedWebQueueVideoId = nil
         self.pendingWebQueueInjectionVideoId = nil
     }
@@ -948,7 +994,7 @@ final class PlayerService: NSObject, PlayerServiceProtocol {
         )
         self.currentMusicPlaybackOccurrence = occurrence
         if synchronizeCurrentDocument {
-            SingletonPlayerWebView.shared.setNativePlaybackGeneration(
+            self.musicPlaybackTransport.setNativePlaybackGeneration(
                 occurrence.nativeGeneration
             )
         }

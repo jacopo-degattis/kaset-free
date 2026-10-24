@@ -290,8 +290,8 @@ extension PlayerService {
         self.isAwaitingPlaybackConfirmation = true
         self.isExplicitPauseIntentActive = false
         self.state = .loading
-        SingletonPlayerWebView.shared.setAutoplayBlocked(false)
-        SingletonPlayerWebView.shared.play()
+        self.musicPlaybackTransport.setAutoplayBlocked(false)
+        self.musicPlaybackTransport.play()
         return true
     }
 
@@ -337,7 +337,7 @@ extension PlayerService {
         self.clearPendingNativeQueueAdvance()
         self.pushForwardSkipStackIfLeavingIndex(for: targetIndex)
         self.advanceQueueStateForNativeNavigation(to: targetIndex)
-        SingletonPlayerWebView.shared.currentVideoId = videoId
+        self.musicPlaybackTransport.currentVideoId = videoId
         self.logger.info("Confirmed native queue advance to \(videoId)")
 
         self.scheduleNativeQueueMaintenance()

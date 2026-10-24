@@ -1,3 +1,5 @@
+// swiftlint:disable file_length
+
 import AppKit
 import SwiftUI
 
@@ -109,6 +111,7 @@ struct KasetApp: App {
         // Wire up dependencies
         player.setYTMusicClient(client)
         player.setAuthService(auth)
+        player.enableNativePlaybackIfAvailable()
         SongLikeStatusManager.shared.setClient(client)
 
         // Set shared instance for AppleScript access

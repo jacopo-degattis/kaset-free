@@ -238,7 +238,7 @@ extension PlayerService {
         self.shouldSuppressAutoplayAfterQueueEnd = queueEntryID != nil
             && !self.canAdvanceNativeQueueAfterTrackEnd
         self.markPlaybackEnded()
-        SingletonPlayerWebView.shared.pause()
+        self.musicPlaybackTransport.pause()
         return true
     }
 

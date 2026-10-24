@@ -461,10 +461,19 @@ final class YTMusicClient: YTMusicClientProtocol {
             "query": query,
         ]
 
-        let data = try await request("search", body: body, ttl: APICache.TTL.search)
-        let response = SearchResponseParser.parse(data)
-        self.logger.info("Search found \(response.allItems.count) ordered results")
-        return response
+        do {
+            let data = try await request("search", body: body, ttl: APICache.TTL.search)
+            let response = SearchResponseParser.parse(data)
+            self.logger.info("Search found \(response.allItems.count) ordered results")
+            return response
+        } catch {
+            guard self.shouldUseYTDLPFallback(for: error) else { throw error }
+            if let fallback = await self.ytDlpSearchResponse(query: query) {
+                self.logger.info("Search served by yt-dlp fallback")
+                return fallback
+            }
+            throw error
+        }
     }
 
     /// Searches for songs only (filtered search).
@@ -511,11 +520,20 @@ final class YTMusicClient: YTMusicClientProtocol {
             "params": SearchFilterParams.videos,
         ]
 
-        let data = try await request("search", body: body, ttl: APICache.TTL.search)
-        let response = SearchResponseParser.parse(data)
+        do {
+            let data = try await request("search", body: body, ttl: APICache.TTL.search)
+            let response = SearchResponseParser.parse(data)
 
-        self.logger.info("Videos search found \(response.videos.count) videos, hasMore: \(response.hasMore)")
-        return response
+            self.logger.info("Videos search found \(response.videos.count) videos, hasMore: \(response.hasMore)")
+            return response
+        } catch {
+            guard self.shouldUseYTDLPFallback(for: error) else { throw error }
+            if let fallback = await self.ytDlpSearchResponse(query: query, asVideos: true) {
+                self.logger.info("Video search served by yt-dlp fallback")
+                return fallback
+            }
+            throw error
+        }
     }
 
     /// Searches for albums only (filtered search with pagination).
@@ -633,10 +651,19 @@ final class YTMusicClient: YTMusicClientProtocol {
             "params": SearchFilterParams.songs,
         ]
 
-        let data = try await request("search", body: body, ttl: APICache.TTL.search)
-        let response = SearchResponseParser.parse(data)
-        self.logger.info("Songs search found \(response.songs.count) songs, hasMore: \(response.hasMore)")
-        return response
+        do {
+            let data = try await request("search", body: body, ttl: APICache.TTL.search)
+            let response = SearchResponseParser.parse(data)
+            self.logger.info("Songs search found \(response.songs.count) songs, hasMore: \(response.hasMore)")
+            return response
+        } catch {
+            guard self.shouldUseYTDLPFallback(for: error) else { throw error }
+            if let fallback = await self.ytDlpSearchResponse(query: query) {
+                self.logger.info("Song search served by yt-dlp fallback")
+                return fallback
+            }
+            throw error
+        }
     }
 
     /// Searches for podcast episodes only (filtered search with pagination).
@@ -653,6 +680,54 @@ final class YTMusicClient: YTMusicClientProtocol {
 
         self.logger.info("Episodes search found \(response.podcastEpisodes.count) episodes, hasMore: \(response.hasMore)")
         return response
+    }
+
+    // MARK: - yt-dlp Fallback
+
+    /// Whether the yt-dlp fallback may run. Unit tests keep their pinned network
+    /// fixture behavior and never spawn the executable.
+    private var allowsYTDLPFallback: Bool {
+        !UITestConfig.isRunningUnitTests && YTDLPClient.shared.isAvailable
+    }
+
+    private func shouldUseYTDLPFallback(for error: Error) -> Bool {
+        guard self.allowsYTDLPFallback, !(error is CancellationError) else { return false }
+        if let ytError = error as? YTMusicError, case .networkError = ytError {
+            return false
+        }
+        return true
+    }
+
+    private func ytDlpSearchResponse(
+        query: String,
+        asVideos: Bool = false
+    ) async -> SearchResponse? {
+        guard self.allowsYTDLPFallback,
+              let songs = try? await YTDLPClient.shared.searchSongs(query: query, limit: 25),
+              !songs.isEmpty
+        else {
+            return nil
+        }
+        return asVideos
+            ? SearchResponse(videos: songs)
+            : SearchResponse(songs: songs)
+    }
+
+    private func ytDlpSongMetadata(videoId: String) async -> Song? {
+        guard self.allowsYTDLPFallback,
+              let metadata = try? await YTDLPClient.shared.metadata(for: videoId)
+        else {
+            return nil
+        }
+        return Song(
+            id: videoId,
+            title: metadata.title,
+            artists: [Artist(id: "yt-dlp", name: metadata.artist)],
+            duration: metadata.duration,
+            thumbnailURL: metadata.thumbnailURL,
+            videoId: videoId,
+            isPlayable: true
+        )
     }
 
     /// Fetches the next batch of search results for an explicit continuation value.
@@ -1416,10 +1491,19 @@ final class YTMusicClient: YTMusicClientProtocol {
             "tunerSettingValue": "AUTOMIX_SETTING_NORMAL",
         ]
 
-        let data = try await request("next", body: body, ttl: APICache.TTL.songMetadata)
-        let song = try SongMetadataParser.parse(data, videoId: videoId)
-        self.logger.info("Parsed song '\(song.title)' - inLibrary: \(song.isInLibrary ?? false), hasTokens: \(song.feedbackTokens != nil)")
-        return song
+        do {
+            let data = try await request("next", body: body, ttl: APICache.TTL.songMetadata)
+            let song = try SongMetadataParser.parse(data, videoId: videoId)
+            self.logger.info("Parsed song '\(song.title)' - inLibrary: \(song.isInLibrary ?? false), hasTokens: \(song.feedbackTokens != nil)")
+            return song
+        } catch {
+            guard self.shouldUseYTDLPFallback(for: error) else { throw error }
+            if let fallback = await self.ytDlpSongMetadata(videoId: videoId) {
+                self.logger.info("Song metadata served by yt-dlp fallback")
+                return fallback
+            }
+            throw error
+        }
     }
 
     // MARK: - Mood/Genre Category

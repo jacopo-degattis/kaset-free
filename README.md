@@ -22,12 +22,12 @@
 ### Music & Video
 
 - 🎵 **Native macOS Experience** — Apple Music-style UI with Liquid Glass player bars, clean sidebar navigation, and a source toggle for Music ↔ YouTube
-- 🎧 **YouTube Music Support** — Full playback of DRM-protected YouTube Music content via your existing Premium subscription
+- 🎧 **YouTube Music Support** — Play YouTube Music without a Premium account using `yt-dlp` + native `AVPlayer`; the DRM WebView remains as a fallback
 - ▶️ **[YouTube Support](docs/youtube.md)** — Browse regular YouTube recommendations, search, subscriptions, Shorts, Watch Later, history, comments, and video playback with native controls, captions, quality selection, and picture in picture
 
 ### Playback
 
-- 🎚️ **Equalizer** — System-wide 6-band parametric EQ with Spotify-style presets, applied to WebKit playback output
+- 🎚️ **Equalizer** — System-wide 6-band parametric EQ with Spotify-style presets, applied to playback output
 - 📜 **Lyrics** — View plain and synced lyrics with line-by-line highlighting when timing data is available, plus AI-powered explanations and mood analysis on macOS 26+
 - 📃 **Queue Management** — View, reorder, shuffle, and clear your playback queue
 - 🔀 **Smart Shuffle** — Beyond plain shuffle: blends suggested tracks into the queue based on what you're playing, with cadence and how many are queued ahead configurable in Settings
@@ -61,8 +61,9 @@
 ## Requirements
 
 - macOS 15.4 or later
+- `yt-dlp` for Premium-free native music playback (`brew install yt-dlp`). Without it, Kaset falls back to the WebView player.
 - Apple Intelligence features require macOS 26.0 or later
-- [Google](https://accounts.google.com) account for YouTube Music and YouTube personalization
+- [Google](https://accounts.google.com) account for library, personalization, and YouTube features (music playback itself works signed out)
 
 ## Installation
 

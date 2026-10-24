@@ -115,7 +115,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.wasPlayingBeforeSleep = self.playerService?.isPlaying ?? false
         if self.wasPlayingBeforeSleep {
             DiagnosticsLogger.player.info("System going to sleep, pausing playback")
-            SingletonPlayerWebView.shared.pause()
+            self.playerService?.musicPlaybackTransport.pause()
         }
     }
 
